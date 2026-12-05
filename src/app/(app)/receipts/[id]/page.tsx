@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ExternalLink, FileText, Plus } from "lucide-react";
+import { ExternalLink, FileText, Plus, ScanText } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { listProductsForReceipt, signedUrl } from "@/lib/products/queries";
 import { BUCKETS } from "@/lib/catalog";
@@ -29,7 +29,7 @@ export default async function ReceiptPage({ params, searchParams }: PageProps<"/
   const supabase = await createClient();
   const { data: receipt } = await supabase
     .from("receipts")
-    .select("id, file_path, original_filename, mime_type, file_size_bytes, upload_date")
+    .select("id, file_path, original_filename, mime_type, file_size_bytes, upload_date, processing_status")
     .eq("id", id)
     .maybeSingle();
   if (!receipt) notFound();
@@ -39,20 +39,30 @@ export default async function ReceiptPage({ params, searchParams }: PageProps<"/
     listProductsForReceipt(receipt.id),
   ]);
   const isPdf = receipt.mime_type === "application/pdf";
-  const notice = NOTICES[typeof sp.notice === "string" ? sp.notice : ""];
+  const noticeKey = typeof sp.notice === "string" ? sp.notice : "";
+  const savedCount = noticeKey.match(/^saved-(\d+)$/)?.[1];
+  const notice = savedCount
+    ? { kind: "success" as const, text: `${savedCount} product${savedCount === "1" ? "" : "s"} saved from this receipt.` }
+    : NOTICES[noticeKey];
+  const scanned = receipt.processing_status === "processed";
 
   return (
     <>
       <PageHeader
         title={receipt.original_filename}
         description={`Uploaded ${formatDate(receipt.upload_date)} · ${formatBytes(receipt.file_size_bytes)}`}
-        back={{ href: "/products", label: "Products" }}
+        back={{ href: "/receipts", label: "Receipts" }}
         actions={
-          <ConfirmDelete
-            action={deleteReceipt.bind(null, receipt.id)}
-            label="Delete receipt"
-            question="Delete the receipt file? Products from it are kept."
-          />
+          <>
+            <Link href={`/receipts/${receipt.id}/scan${scanned ? "?rescan=1" : ""}`} className={secondaryLink}>
+              <ScanText className="size-4" /> {scanned ? "Scan again" : "Scan receipt"}
+            </Link>
+            <ConfirmDelete
+              action={deleteReceipt.bind(null, receipt.id)}
+              label="Delete receipt"
+              question="Delete the receipt file? Products from it are kept."
+            />
+          </>
         }
       />
 

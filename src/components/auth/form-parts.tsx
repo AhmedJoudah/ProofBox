@@ -47,20 +47,73 @@ export function Field({
   );
 }
 
+const controlClass =
+  "w-full rounded-lg border border-input bg-white px-2.5 text-[15px] text-ink outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted-foreground";
+
+export function SelectField({
+  id,
+  label,
+  options,
+  hint,
+  ...select
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  options: readonly { value: string; label: string }[];
+} & React.ComponentProps<"select">) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id} className="text-sm font-medium text-navy">
+        {label}
+      </Label>
+      <select id={id} name={id} className={cn(controlClass, "h-10")} {...select}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    </div>
+  );
+}
+
+export function TextareaField({
+  id,
+  label,
+  hint,
+  ...textarea
+}: { id: string; label: string; hint?: string } & React.ComponentProps<"textarea">) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id} className="text-sm font-medium text-navy">
+        {label}
+      </Label>
+      <textarea id={id} name={id} rows={3} className={cn(controlClass, "py-2")} {...textarea} />
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    </div>
+  );
+}
+
 export function SubmitButton({
   pending,
   children,
   pendingText,
+  disabled,
+  className,
 }: {
   pending: boolean;
   children: React.ReactNode;
   pendingText: string;
+  disabled?: boolean;
+  className?: string;
 }) {
   return (
     <Button
       type="submit"
-      disabled={pending}
-      className="h-10 w-full text-[15px] font-semibold hover:bg-brand-deep"
+      disabled={pending || disabled}
+      className={cn("h-10 w-full text-[15px] font-semibold hover:bg-brand-deep", className)}
     >
       {pending ? (
         <>

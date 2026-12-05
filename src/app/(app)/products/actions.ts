@@ -1,0 +1,103 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/auth/current-user";
+import { BUCKETS } from "@/lib/catalog";
+import { isUUID } from "@/lib/parse";
+import { parseProduct, readValues, type ProductValues } from "@/lib/products/input";
+
+export type ProductFormState = { error?: string; values?: ProductValues };
+
+const GENERIC = "Could not save the product. Please try again.";
+
+export async function createProduct(_prev: ProductFormState, form: FormData): Promise<ProductFormState> {
+  const user = await getCurrentUser();
+  const values = readValues(form);
+  const parsed = parseProduct(values, user.id);
+  if (!parsed.ok) return { error: parsed.error, values };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("products")
+    .insert({ ...parsed.product, user_id: user.id })
+    .select("id")
+    .single();
+  if (error || !data) {
+    console.error("[products] insert", error?.code, error?.message);
+    return { error: parsed.product.receipt_id ? "Linked receipt not found." : GENERIC, values };
+  }
+
+  if (parsed.warranty) {
+    const { error: wErr } = await supabase
+      .from("warranties")
+      .insert({ ...parsed.warranty, product_id: data.id, user_id: user.id });
+    if (wErr) {
+      console.error("[warranties] insert", wErr.code, wErr.message);
+      await supabase.from("products").delete().eq("id", data.id); // undo half-saved product
+      return { error: GENERIC, values };
+    }
+  }
+
+  if (parsed.product.receipt_id) redirect(`/receipts/${parsed.product.receipt_id}?notice=added`);
+  redirect(`/products/${data.id}?notice=created`);
+}
+
+export async function updateProduct(
+  productId: string,
+  _prev: ProductFormState,
+  form: FormData
+): Promise<ProductFormState> {
+  const user = await getCurrentUser();
+  if (!isUUID(productId)) return { error: "Product not found." };
+  const values = readValues(form);
+  const parsed = parseProduct(values, user.id);
+  if (!parsed.ok) return { error: parsed.error, values };
+
+  const supabase = await createClient();
+  const { data: old } = await supabase.from("products").select("image_path").eq("id", productId).maybeSingle();
+  if (!old) return { error: "Product not found.", values };
+
+  const { error } = await supabase.from("products").update(parsed.product).eq("id", productId);
+  if (error) {
+    console.error("[products] update", error.code, error.message);
+    return { error: GENERIC, values };
+  }
+
+  if (parsed.warranty) {
+    const { error: wErr } = await supabase
+      .from("warranties")
+      .upsert({ ...parsed.warranty, product_id: productId, user_id: user.id }, { onConflict: "product_id" });
+    if (wErr) {
+      console.error("[warranties] upsert", wErr.code, wErr.message);
+      return { error: "Product saved, but the warranty could not be saved. Please try again.", values };
+    }
+  } else {
+    await supabase.from("warranties").delete().eq("product_id", productId);
+  }
+
+  // photo replaced or removed: delete the old file
+  if (old.image_path && old.image_path !== parsed.product.image_path) {
+    await supabase.storage.from(BUCKETS.productImages.id).remove([old.image_path]);
+  }
+
+  redirect(`/products/${productId}?notice=updated`);
+}
+
+export async function deleteProduct(productId: string) {
+  await getCurrentUser();
+  if (!isUUID(productId)) redirect("/products");
+
+  const supabase = await createClient();
+  const { data: old } = await supabase.from("products").select("image_path").eq("id", productId).maybeSingle();
+  if (!old) redirect("/products");
+
+  const { error } = await supabase.from("products").delete().eq("id", productId);
+  if (error) {
+    console.error("[products] delete", error.code, error.message);
+    redirect(`/products/${productId}?notice=delete-failed`);
+  }
+  if (old.image_path) await supabase.storage.from(BUCKETS.productImages.id).remove([old.image_path]);
+
+  redirect("/products?notice=deleted");
+}

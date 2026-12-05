@@ -3,7 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured, supabaseKey, supabaseUrl } from "./env";
 
 /** Pages that need a logged-in user. */
-const PROTECTED_PREFIXES = ["/dashboard", "/products", "/receipts"];
+const PROTECTED_PREFIXES = [
+  "/dashboard", "/products", "/receipts", "/warranties", "/maintenance", "/notifications", "/settings",
+];
 /** Pages a logged-in user does not need (sent to the dashboard instead). */
 const GUEST_ONLY = ["/login", "/register"];
 

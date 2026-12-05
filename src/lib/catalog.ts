@@ -25,4 +25,11 @@ export const CURRENCIES = ["TRY", "USD", "EUR", "GBP"] as const;
 export const BUCKETS = {
   receipts: { id: "receipts", maxBytes: 10 * 1024 * 1024, types: ["image/jpeg", "image/png", "application/pdf"] },
   productImages: { id: "product-images", maxBytes: 5 * 1024 * 1024, types: ["image/jpeg", "image/png", "image/webp"] },
+  warrantyDocs: { id: "warranty-docs", maxBytes: 10 * 1024 * 1024, types: ["image/jpeg", "image/png", "application/pdf"] },
+  reports: { id: "reports", maxBytes: 10 * 1024 * 1024, types: ["application/pdf"] },
 } as const;
+
+/** Checks that a storage path belongs to the user's own folder. */
+export function isOwnPath(path: string, userId: string): boolean {
+  return path.startsWith(userId + "/") && !path.includes("..") && path.split("/").length === 2;
+}

@@ -1,5 +1,5 @@
 import "server-only";
-import { CURRENCIES, isCategory } from "@/lib/catalog";
+import { CURRENCIES, isCategory, isOwnPath } from "@/lib/catalog";
 import { isUUID, parseAmount, parseISODate } from "@/lib/parse";
 import { addMonthsISO, todayISO } from "@/lib/warranty";
 
@@ -8,6 +8,7 @@ export const PRODUCT_FIELDS = [
   "product_name", "brand", "model", "category", "purchase_date", "purchase_price",
   "currency", "seller_name", "invoice_number", "description", "image_path", "receipt_id",
   "warranty_start", "warranty_months", "warranty_expiration", "warranty_provider", "warranty_terms",
+  "warranty_document_path",
 ] as const;
 
 export type ProductValues = Partial<Record<(typeof PRODUCT_FIELDS)[number], string>>;
@@ -33,6 +34,7 @@ export type WarrantyRow = {
   expiration_date: string | null;
   provider: string | null;
   terms: string | null;
+  document_path: string | null;
 };
 
 type Parsed =
@@ -87,15 +89,19 @@ export function parseProduct(v: ProductValues, userId: string): Parsed {
     return { ok: false, error: "Choose a currency from the list." };
 
   const imagePath = v.image_path || null;
-  if (imagePath && (!imagePath.startsWith(userId + "/") || imagePath.includes("..")))
+  if (imagePath && !isOwnPath(imagePath, userId))
     return { ok: false, error: "The product photo could not be attached. Please upload it again." };
+
+  const docPath = v.warranty_document_path || null;
+  if (docPath && !isOwnPath(docPath, userId))
+    return { ok: false, error: "The warranty document could not be attached. Please upload it again." };
 
   const receiptId = v.receipt_id || null;
   if (receiptId && !isUUID(receiptId)) return { ok: false, error: "Linked receipt not found." };
 
   // ---- warranty ----
   const hasAnyWarranty =
-    v.warranty_start || v.warranty_months || v.warranty_expiration || v.warranty_provider || v.warranty_terms;
+    v.warranty_start || v.warranty_months || v.warranty_expiration || v.warranty_provider || v.warranty_terms || docPath;
   let warranty: WarrantyRow | null = null;
 
   if (hasAnyWarranty) {
@@ -134,6 +140,7 @@ export function parseProduct(v: ProductValues, userId: string): Parsed {
       expiration_date: expiration,
       provider: opt(v.warranty_provider),
       terms: opt(v.warranty_terms),
+      document_path: docPath,
     };
   }
 

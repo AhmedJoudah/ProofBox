@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FileText, ImageOff, Pencil } from "lucide-react";
+import { FileCheck2, FileText, ImageOff, Pencil } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getProduct, signedUrl } from "@/lib/products/queries";
 import { BUCKETS, categoryLabel } from "@/lib/catalog";
@@ -51,6 +51,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
   }
 
   const w = product.warranty;
+  const docUrl = await signedUrl(BUCKETS.warrantyDocs.id, w?.document_path ?? null);
   const daysLeft = w?.expiration_date ? daysBetween(todayISO(), w.expiration_date) : null;
   const notice = NOTICES[typeof sp.notice === "string" ? sp.notice : ""];
 
@@ -114,6 +115,18 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
                   <Row label="Ends">{formatDate(w.expiration_date)}</Row>
                   <Row label="Provider">{w.provider}</Row>
                   <Row label="Notes"><span className="whitespace-pre-line">{w.terms}</span></Row>
+                  <Row label="Document">
+                    {docUrl && (
+                      <a
+                        href={docUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 font-medium text-brand-deep hover:underline"
+                      >
+                        <FileCheck2 className="size-4" /> Open warranty document
+                      </a>
+                    )}
+                  </Row>
                 </dl>
               </>
             ) : (

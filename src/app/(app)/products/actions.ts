@@ -55,8 +55,13 @@ export async function updateProduct(
   if (!parsed.ok) return { error: parsed.error, values };
 
   const supabase = await createClient();
-  const { data: old } = await supabase.from("products").select("image_path").eq("id", productId).maybeSingle();
+  const { data: old } = await supabase
+    .from("products")
+    .select("image_path, warranties(document_path)")
+    .eq("id", productId)
+    .maybeSingle();
   if (!old) return { error: "Product not found.", values };
+  const oldDoc = firstDocPath(old.warranties);
 
   const { error } = await supabase.from("products").update(parsed.product).eq("id", productId);
   if (error) {
@@ -80,8 +85,16 @@ export async function updateProduct(
   if (old.image_path && old.image_path !== parsed.product.image_path) {
     await supabase.storage.from(BUCKETS.productImages.id).remove([old.image_path]);
   }
+  if (oldDoc && oldDoc !== (parsed.warranty?.document_path ?? null)) {
+    await supabase.storage.from(BUCKETS.warrantyDocs.id).remove([oldDoc]);
+  }
 
   redirect(`/products/${productId}?notice=updated`);
+}
+
+function firstDocPath(w: unknown): string | null {
+  const row = (Array.isArray(w) ? w[0] : w) as { document_path?: string | null } | null | undefined;
+  return row?.document_path ?? null;
 }
 
 export async function deleteProduct(productId: string) {
@@ -89,7 +102,11 @@ export async function deleteProduct(productId: string) {
   if (!isUUID(productId)) redirect("/products");
 
   const supabase = await createClient();
-  const { data: old } = await supabase.from("products").select("image_path").eq("id", productId).maybeSingle();
+  const { data: old } = await supabase
+    .from("products")
+    .select("image_path, warranties(document_path), claim_reports(generated_file_path)")
+    .eq("id", productId)
+    .maybeSingle();
   if (!old) redirect("/products");
 
   const { error } = await supabase.from("products").delete().eq("id", productId);
@@ -97,7 +114,14 @@ export async function deleteProduct(productId: string) {
     console.error("[products] delete", error.code, error.message);
     redirect(`/products/${productId}?notice=delete-failed`);
   }
+  // remove the files that belonged to the product (rows were removed by ON DELETE CASCADE)
   if (old.image_path) await supabase.storage.from(BUCKETS.productImages.id).remove([old.image_path]);
+  const doc = firstDocPath(old.warranties);
+  if (doc) await supabase.storage.from(BUCKETS.warrantyDocs.id).remove([doc]);
+  const reports = ((old.claim_reports ?? []) as { generated_file_path: string | null }[])
+    .map((r) => r.generated_file_path)
+    .filter((p): p is string => Boolean(p));
+  if (reports.length) await supabase.storage.from(BUCKETS.reports.id).remove(reports);
 
   redirect("/products?notice=deleted");
 }

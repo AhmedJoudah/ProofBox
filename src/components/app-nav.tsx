@@ -3,13 +3,15 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Box, FileText, LayoutDashboard } from "lucide-react";
+import { Box, FileText, LayoutDashboard, ShieldCheck, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const items = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/products", label: "Products", icon: Box },
   { href: "/receipts", label: "Receipts", icon: FileText },
+  { href: "/warranties", label: "Warranties", icon: ShieldCheck },
+  { href: "/maintenance", label: "Maintenance", icon: Wrench },
 ];
 
 function NavLinks({ path }: { path: string }) {

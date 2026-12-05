@@ -10,6 +10,7 @@ import { addMonthsISO, todayISO } from "@/lib/warranty";
 import { formatDate } from "@/lib/format";
 import { Field, FormAlert, SelectField, SubmitButton, TextareaField } from "@/components/auth/form-parts";
 import { ImagePicker } from "./image-picker";
+import { DocumentPicker } from "./document-picker";
 
 type Props = {
   action: (prev: ProductFormState, form: FormData) => Promise<ProductFormState>;
@@ -33,7 +34,9 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 
 export function ProductForm({ action, initial, userId, imageUrl, receipt, submitLabel, cancelHref }: Props) {
   const [state, formAction, pending] = useActionState<ProductFormState, FormData>(action, {});
-  const [uploading, setUploading] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [docBusy, setDocBusy] = useState(false);
+  const uploading = photoBusy || docBusy;
   const v = state.values ?? initial;
 
   // warranty fields are controlled so the end date can be previewed live
@@ -73,7 +76,7 @@ export function ProductForm({ action, initial, userId, imageUrl, receipt, submit
             userId={userId}
             initialPath={initial.image_path}
             initialUrl={imageUrl}
-            onBusyChange={setUploading}
+            onBusyChange={setPhotoBusy}
           />
         </div>
       </Section>
@@ -140,6 +143,14 @@ export function ProductForm({ action, initial, userId, imageUrl, receipt, submit
         <div className="sm:col-span-2">
           <TextareaField id="warranty_terms" label="Warranty notes" maxLength={5000} defaultValue={v.warranty_terms} placeholder="What is covered, service phone number…" />
         </div>
+        <div className="sm:col-span-2">
+          <DocumentPicker
+            userId={userId}
+            name="warranty_document_path"
+            initialPath={initial.warranty_document_path}
+            onBusyChange={setDocBusy}
+          />
+        </div>
       </Section>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -150,7 +161,7 @@ export function ProductForm({ action, initial, userId, imageUrl, receipt, submit
           Cancel
         </Link>
         <SubmitButton pending={pending} disabled={uploading} pendingText="Saving…" className="sm:w-auto sm:px-6">
-          {uploading ? "Uploading photo…" : submitLabel}
+          {uploading ? "Uploading file…" : submitLabel}
         </SubmitButton>
       </div>
     </form>

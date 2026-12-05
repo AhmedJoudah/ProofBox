@@ -9,6 +9,7 @@ export type Warranty = {
   expiration_date: string | null;
   provider: string | null;
   terms: string | null;
+  document_path: string | null;
 };
 
 export type Product = {
@@ -34,7 +35,7 @@ export type Product = {
 const COLUMNS =
   "id, product_name, brand, model, category, purchase_date, purchase_price, currency, seller_name, " +
   "invoice_number, description, image_path, receipt_id, created_at, updated_at, " +
-  "warranties(start_date, duration_months, expiration_date, provider, terms)";
+  "warranties(start_date, duration_months, expiration_date, provider, terms, document_path)";
 
 type Row = Omit<Product, "warranty" | "status"> & { warranties: Warranty | Warranty[] | null };
 
@@ -108,5 +109,6 @@ export function toFormValues(p: Product): ProductValues {
     warranty_expiration: p.warranty?.expiration_date ?? "",
     warranty_provider: p.warranty?.provider ?? "",
     warranty_terms: p.warranty?.terms ?? "",
+    warranty_document_path: p.warranty?.document_path ?? "",
   };
 }

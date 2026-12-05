@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FileCheck2, FileText, ImageOff, Pencil, Plus } from "lucide-react";
+import { FileCheck2, FileDown, FileText, FileWarning, ImageOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getProduct, signedUrl } from "@/lib/products/queries";
 import { BUCKETS, categoryLabel } from "@/lib/catalog";
@@ -16,6 +16,20 @@ import { listTasks } from "@/lib/maintenance-queries";
 import { recurrenceText } from "@/lib/maintenance";
 import { TaskBadge } from "@/components/maintenance/task-badge";
 import { deleteProduct } from "../actions";
+import { deleteClaimReport } from "./claim/actions";
+
+async function listReports(productId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("claim_reports")
+    .select("id, created_at, generated_file_path")
+    .eq("product_id", productId)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  return Promise.all(
+    (data ?? []).map(async (r) => ({ ...r, url: await signedUrl(BUCKETS.reports.id, r.generated_file_path) }))
+  );
+}
 
 export const metadata: Metadata = { title: "Product" };
 
@@ -56,6 +70,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
   const w = product.warranty;
   const docUrl = await signedUrl(BUCKETS.warrantyDocs.id, w?.document_path ?? null);
   const tasks = await listTasks(product.id);
+  const reports = await listReports(product.id);
   const daysLeft = w?.expiration_date ? daysBetween(todayISO(), w.expiration_date) : null;
   const notice = NOTICES[typeof sp.notice === "string" ? sp.notice : ""];
 
@@ -67,6 +82,9 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
         back={{ href: "/products", label: "Products" }}
         actions={
           <>
+            <Link href={`/products/${product.id}/claim`} className={secondaryLink}>
+              <FileWarning className="size-4" /> Claim report
+            </Link>
             <Link href={`/products/${product.id}/edit`} className={secondaryLink}>
               <Pencil className="size-4" /> Edit
             </Link>
@@ -197,6 +215,39 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
               </Link>
             ) : (
               <p className="mt-2 text-sm text-muted-foreground">No receipt attached.</p>
+            )}
+          </section>
+          <section className="rounded-2xl border border-line bg-white p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-semibold">Claim reports</h2>
+              <Link href={`/products/${product.id}/claim`} className="inline-flex items-center gap-1 text-sm font-medium text-brand-deep hover:underline">
+                <Plus className="size-4" /> New
+              </Link>
+            </div>
+            {reports.length === 0 ? (
+              <p className="mt-2 text-sm text-muted-foreground">
+                If the product breaks, create a PDF report to send to the seller or service.
+              </p>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {reports.map((r) => (
+                  <li key={r.id} className="flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-sm">
+                    <FileDown className="size-4 shrink-0 text-brand-deep" />
+                    {r.url ? (
+                      <a href={r.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate font-medium text-navy hover:underline">
+                        {formatDate(r.created_at)} · CR-{r.id.slice(0, 8).toUpperCase()}
+                      </a>
+                    ) : (
+                      <span className="min-w-0 flex-1 truncate text-muted-foreground">{formatDate(r.created_at)} · file missing</span>
+                    )}
+                    <form action={deleteClaimReport.bind(null, r.id)}>
+                      <button type="submit" aria-label="Delete report" className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-red-50 hover:text-red-700">
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
           <p className="px-1 text-xs text-muted-foreground">

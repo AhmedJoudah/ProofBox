@@ -32,7 +32,7 @@ async function imageToCanvas(blob: Blob): Promise<HTMLCanvasElement> {
 }
 
 /** Renders the first pages of a PDF to canvases (PDF.js, in the browser). */
-async function pdfToCanvases(blob: Blob): Promise<{ canvases: HTMLCanvasElement[]; totalPages: number }> {
+export async function pdfToCanvases(blob: Blob): Promise<{ canvases: HTMLCanvasElement[]; totalPages: number }> {
   const pdfjs = await import("pdfjs-dist");
   if (!pdfjs.GlobalWorkerOptions.workerPort) {
     pdfjs.GlobalWorkerOptions.workerPort = new Worker(

@@ -116,6 +116,14 @@ check). Supabase's built-in email sender allows only a few emails per hour; if y
 hit the limit, wait or temporarily turn off **Confirm email** under
 **Authentication > Sign In / Providers > Email** while testing.
 
+### Current development setting (remember before launch)
+
+**Confirm email is OFF** (Authentication > Sign In / Providers > Email), because
+Supabase's built-in sender allows only about 2 emails per hour and only to project
+team members. New accounts are logged in straight away. Before deployment: connect
+a real SMTP service (Authentication > Emails > SMTP Settings) and turn Confirm email
+back ON. Password-reset emails still use the built-in sender until then.
+
 ## Security notes
 
 - Every table has Row Level Security: a user only sees rows with their own `user_id`.

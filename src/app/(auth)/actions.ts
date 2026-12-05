@@ -28,6 +28,11 @@ function friendly(err: { message?: string; code?: string } | null): string {
     return "Too many attempts. Please wait a few minutes and try again.";
   if (m.includes("same as the old") || err?.code === "same_password")
     return "New password must be different from the old one.";
+  if (err?.code === "email_address_invalid")
+    return "This email address can't be used. Please use a real email address.";
+  if (err?.code === "email_address_not_authorized")
+    return "We can't send email to this address yet. Use the email of the Supabase project owner, or ask the admin to set up email sending.";
+  if (err?.code === "signup_disabled") return "New sign-ups are turned off at the moment.";
   if (m.includes("weak") || err?.code === "weak_password")
     return "That password is too weak. Choose a longer, less common one.";
   console.error("[auth]", err?.code, err?.message);

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FileCheck2, FileText, ImageOff, Pencil } from "lucide-react";
+import { FileCheck2, FileText, ImageOff, Pencil, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getProduct, signedUrl } from "@/lib/products/queries";
 import { BUCKETS, categoryLabel } from "@/lib/catalog";
@@ -12,6 +12,9 @@ import { WarrantyBadge } from "@/components/products/warranty-badge";
 import { PageHeader, secondaryLink } from "@/components/page-header";
 import { FormAlert } from "@/components/auth/form-parts";
 import { ConfirmDelete } from "@/components/confirm-delete";
+import { listTasks } from "@/lib/maintenance-queries";
+import { recurrenceText } from "@/lib/maintenance";
+import { TaskBadge } from "@/components/maintenance/task-badge";
 import { deleteProduct } from "../actions";
 
 export const metadata: Metadata = { title: "Product" };
@@ -52,6 +55,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
 
   const w = product.warranty;
   const docUrl = await signedUrl(BUCKETS.warrantyDocs.id, w?.document_path ?? null);
+  const tasks = await listTasks(product.id);
   const daysLeft = w?.expiration_date ? daysBetween(todayISO(), w.expiration_date) : null;
   const notice = NOTICES[typeof sp.notice === "string" ? sp.notice : ""];
 
@@ -137,6 +141,35 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
                 </Link>
                 .
               </p>
+            )}
+          </section>
+
+          <section className="rounded-2xl border border-line bg-white p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold">Maintenance</h2>
+              <Link href={`/maintenance/new?product=${product.id}`} className="inline-flex items-center gap-1 text-sm font-medium text-brand-deep hover:underline">
+                <Plus className="size-4" /> Add task
+              </Link>
+            </div>
+            {tasks.length === 0 ? (
+              <p className="mt-2 text-sm text-muted-foreground">No maintenance planned for this product.</p>
+            ) : (
+              <ul className="mt-3 divide-y divide-line">
+                {tasks.map((t) => (
+                  <li key={t.id}>
+                    <Link href={`/maintenance/${t.id}`} className="flex items-center gap-3 py-2.5 text-sm hover:text-brand-deep">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium text-navy">{t.task_name}</span>
+                        <span className="block text-muted-foreground">
+                          {t.status === "scheduled" ? `Due ${formatDate(t.due_date)}` : "Closed"} ·{" "}
+                          {recurrenceText(t.recurrence_value, t.recurrence_unit)}
+                        </span>
+                      </span>
+                      <TaskBadge state={t.state} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
         </div>

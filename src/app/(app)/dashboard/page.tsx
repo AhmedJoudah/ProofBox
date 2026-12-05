@@ -56,9 +56,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const count = (s: string) => products.filter((p) => p.status === s).length;
   const stats = [
     { label: "Products", value: products.length, icon: Box, tone: "bg-brand-light text-brand-deep", href: "/products" },
-    { label: "Active warranties", value: count("active"), icon: ShieldCheck, tone: "bg-emerald-50 text-emerald-700", href: "/products?status=active" },
-    { label: "Expiring in 30 days", value: count("expiring"), icon: ShieldAlert, tone: "bg-amber-50 text-amber-700", href: "/products?status=expiring&sort=status" },
-    { label: "Expired warranties", value: count("expired"), icon: ShieldX, tone: "bg-red-50 text-red-700", href: "/products?status=expired" },
+    { label: "Active warranties", value: count("active"), icon: ShieldCheck, tone: "bg-emerald-50 text-emerald-700", href: "/warranties?status=active" },
+    { label: "Expiring in 30 days", value: count("expiring"), icon: ShieldAlert, tone: "bg-amber-50 text-amber-700", href: "/warranties?status=expiring" },
+    { label: "Expired warranties", value: count("expired"), icon: ShieldX, tone: "bg-red-50 text-red-700", href: "/warranties?status=expired" },
   ];
   const recent = [...products]
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
@@ -162,29 +162,43 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
         <div className="space-y-5">
           <section className="rounded-2xl border border-line bg-white p-5">
-            <h2 className="flex items-center gap-2 text-base font-semibold">
-              <CalendarClock className="size-4 text-brand-deep" /> Upcoming maintenance
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-semibold">
+                <CalendarClock className="size-4 text-brand-deep" /> Upcoming maintenance
+              </h2>
+              <Link href="/maintenance" className="text-sm font-medium text-brand-deep hover:underline">View all</Link>
+            </div>
             {maintenance.data && maintenance.data.length > 0 ? (
               <ul className="mt-3 space-y-2 text-sm">
-                {maintenance.data.map((t) => (
-                  <li key={t.id} className="flex justify-between gap-2">
-                    <span className="truncate">{t.task_name}</span>
-                    <span className="shrink-0 text-muted-foreground">{formatDate(t.due_date)}</span>
-                  </li>
-                ))}
+                {maintenance.data.map((t) => {
+                  const late = t.due_date < today;
+                  return (
+                    <li key={t.id}>
+                      <Link href={`/maintenance/${t.id}`} className="flex justify-between gap-2 hover:text-brand-deep">
+                        <span className="truncate">{t.task_name}</span>
+                        <span className={late ? "shrink-0 font-medium text-red-700" : "shrink-0 text-muted-foreground"}>
+                          {late ? "overdue" : formatDate(t.due_date)}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <p className="mt-2 text-sm text-muted-foreground">
-                No maintenance scheduled. Maintenance schedules are added in a later update.
+                Nothing scheduled.{" "}
+                <Link href="/maintenance/new" className="font-medium text-brand-deep hover:underline">Plan a task</Link>
               </p>
             )}
           </section>
 
           <section className="rounded-2xl border border-line bg-white p-5">
-            <h2 className="flex items-center gap-2 text-base font-semibold">
-              <Bell className="size-4 text-brand-deep" /> Recent notifications
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-semibold">
+                <Bell className="size-4 text-brand-deep" /> Recent notifications
+              </h2>
+              <Link href="/notifications" className="text-sm font-medium text-brand-deep hover:underline">View all</Link>
+            </div>
             {notifications.data && notifications.data.length > 0 ? (
               <ul className="mt-3 space-y-3 text-sm">
                 {notifications.data.map((n) => (
@@ -196,7 +210,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
               </ul>
             ) : (
               <p className="mt-2 text-sm text-muted-foreground">
-                No notifications. Automatic warranty and maintenance reminders are added in a later update.
+                No reminders right now. They are created every morning for warranties ending soon and maintenance that is due.
               </p>
             )}
           </section>

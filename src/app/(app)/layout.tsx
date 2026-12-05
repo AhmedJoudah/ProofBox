@@ -1,12 +1,14 @@
 import { Suspense } from "react";
-import { Loader2, LogOut } from "lucide-react";
+import Link from "next/link";
+import { Bell, Loader2, LogOut, Settings } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { AppNav } from "@/components/app-nav";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { unreadCount } from "@/lib/notifications";
 import { logout } from "@/app/(auth)/actions";
 
 /**
- * Frame of the logged-in area (dashboard, products, receipts). Anything that
+ * Frame of the logged-in area (dashboard, products, receipts, warranties, maintenance, notifications, settings). Anything that
  * reads the session sits inside <Suspense> (Next.js 16 Cache Components rule):
  * the frame shows instantly, user-specific parts stream in.
  */
@@ -21,10 +23,19 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               <AppNav />
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <Suspense fallback={null}>
-              <UserEmail />
+          <div className="flex items-center gap-2">
+            <Suspense fallback={<BellLink count={0} />}>
+              <NotificationBell />
             </Suspense>
+            <Link
+              href="/settings"
+              className="inline-flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-navy transition-colors hover:bg-surface"
+            >
+              <Settings className="size-4" />
+              <Suspense fallback={<span className="hidden lg:inline">Settings</span>}>
+                <UserEmail />
+              </Suspense>
+            </Link>
             <form action={logout}>
               <button
                 type="submit"
@@ -62,9 +73,27 @@ async function RequireUser({ children }: { children: React.ReactNode }) {
 
 async function UserEmail() {
   const user = await getCurrentUser();
+  return <span className="hidden max-w-[200px] truncate text-muted-foreground lg:inline">{user.email}</span>;
+}
+
+async function NotificationBell() {
+  await getCurrentUser();
+  return <BellLink count={await unreadCount()} />;
+}
+
+function BellLink({ count }: { count: number }) {
   return (
-    <span className="hidden max-w-[220px] truncate text-sm text-muted-foreground lg:inline">
-      {user.email}
-    </span>
+    <Link
+      href="/notifications"
+      aria-label={count ? `Notifications, ${count} unread` : "Notifications"}
+      className="relative inline-flex size-9 items-center justify-center rounded-lg text-navy transition-colors hover:bg-surface"
+    >
+      <Bell className="size-5" />
+      {count > 0 && (
+        <span className="absolute -right-0.5 -top-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-semibold leading-5 text-white">
+          {count > 99 ? "99+" : count}
+        </span>
+      )}
+    </Link>
   );
 }

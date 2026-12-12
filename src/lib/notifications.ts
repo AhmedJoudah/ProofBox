@@ -11,6 +11,7 @@ export type Notification = {
   related_date: string | null;
   is_read: boolean;
   created_at: string;
+  email_status: string;
 };
 
 export type NotificationFilter = { category?: "warranty" | "maintenance"; unreadOnly?: boolean };
@@ -19,7 +20,7 @@ export async function listNotifications(f: NotificationFilter = {}): Promise<Not
   const supabase = await createClient();
   let q = supabase
     .from("notifications")
-    .select("id, product_id, maintenance_task_id, notification_type, title, message, related_date, is_read, created_at")
+    .select("id, product_id, maintenance_task_id, notification_type, title, message, related_date, is_read, created_at, email_status")
     .order("created_at", { ascending: false })
     .limit(300);
   if (f.category) q = q.like("notification_type", `${f.category}_%`);

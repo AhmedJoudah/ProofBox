@@ -33,6 +33,9 @@ University Innovation & Entrepreneurship project – MVP.
   when a page is opened. Warranty: 30, 7, 1 day before and after it ended.
   Maintenance: 7 days before, on the day, overdue. Bell with unread count, filters,
   mark read / all read, delete. Switch each kind off in Settings.
+- **Email reminders**: the same reminders by email (branded HTML, link to the product
+  or task), sent daily from Gmail by Google Apps Script; never twice; each user can
+  turn email off. Setup and tests: `docs/EMAIL_REMINDERS.md`.
 - **Claim report**: describe the problem, preview, create a PDF (customer, product,
   purchase, warranty, problem, copies of receipt / warranty document / photo).
   Saved privately and downloadable again later.
@@ -78,6 +81,10 @@ proofbox/
 │  └─ proxy.ts                   route protection (Next 16 name for middleware)
 ├─ supabase/migrations/0001_init.sql   full database schema + security rules
 ├─ supabase/migrations/0002_notifications.sql   reminder generator + daily schedule
+├─ supabase/migrations/0003_email_notifications.sql   email queue, reminder settings
+├─ supabase/tests/               database tests on a local Postgres (python run_all.py)
+├─ email/apps-script/            Google Apps Script that sends the reminder emails
+├─ docs/                         EMAIL_REMINDERS.md, CUSTOM_DOMAIN.md
 ├─ tests/                        unit tests (receipt extraction, maintenance rules)
 ├─ scripts/check-security.mjs    proves a logged-out visitor cannot reach any data
 ├─ test-data/receipts/           sample receipts for OCR testing
@@ -168,7 +175,7 @@ back ON. Password-reset emails still use the built-in sender until then.
 ## Checks
 
 ```
-npm test                 # unit tests (receipt extraction, maintenance rules)
+npm test                 # unit tests (receipt extraction, maintenance rules, reminder emails)
 npm run lint
 npm run build
 npm run check:security   # logged-out visitor: no table rows, no files, no scheduler
@@ -180,8 +187,9 @@ npm run check:security   # logged-out visitor: no table rows, no files, no sched
   first scan downloads the Tesseract language data (about 15 MB, then cached).
   Every suggestion must be checked by the user before saving.
 - Only the first 3 pages of a PDF receipt are scanned.
-- Reminders are in-app only (no email/push yet); they appear the morning after the
-  date is reached because the job runs once a day (06:00 Istanbul time).
+- Reminders are created once a day (06:00 Istanbul time) and emailed around 07:00
+  through Gmail by a Google Apps Script (`docs/EMAIL_REMINDERS.md`); free Gmail
+  allows about 100 emails a day.
 - A file uploaded in a form that is then abandoned (never saved) stays in storage
   as an orphan; it is private and only costs space.
 - Amounts are stored per product with their currency; there is no currency conversion.

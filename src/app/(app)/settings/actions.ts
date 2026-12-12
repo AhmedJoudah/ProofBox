@@ -14,13 +14,14 @@ export async function saveProfile(_prev: SettingsState, form: FormData): Promise
   if (err) return { error: err };
 
   const supabase = await createClient();
-  // RLS + column grants: only name and the two reminder switches can change
+  // RLS + column grants: only name and the reminder switches can change
   const { error } = await supabase
     .from("profiles")
     .update({
       full_name: fullName,
       notify_warranty: form.get("notify_warranty") === "on",
       notify_maintenance: form.get("notify_maintenance") === "on",
+      notify_email: form.get("notify_email") === "on",
     })
     .eq("id", user.id);
   if (error) {

@@ -111,6 +111,8 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
                   <p className="mt-0.5 text-sm text-ink">{n.message}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                     <span className="text-muted-foreground">{formatDate(n.created_at)}</span>
+                    {n.email_status === "sent" && <span className="text-muted-foreground">· Sent by email</span>}
+                    {n.email_status === "failed" && <span className="text-amber-700">· Email could not be delivered</span>}
                     {link && (
                       <Link href={link} className="font-medium text-brand-deep hover:underline">
                         {isMaint ? "Open task" : "Open product"}

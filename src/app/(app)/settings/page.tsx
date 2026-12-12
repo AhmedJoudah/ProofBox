@@ -13,7 +13,7 @@ export default async function SettingsPage() {
   const supabase = await createClient();
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, notify_warranty, notify_maintenance")
+    .select("full_name, notify_warranty, notify_maintenance, notify_email")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -27,6 +27,7 @@ export default async function SettingsPage() {
             fullName={profile?.full_name ?? ""}
             notifyWarranty={profile?.notify_warranty ?? true}
             notifyMaintenance={profile?.notify_maintenance ?? true}
+            notifyEmail={profile?.notify_email ?? true}
           />
         </section>
         <section className="rounded-2xl border border-line bg-white p-5 sm:p-6">

@@ -8,10 +8,12 @@ export function ProfileForm({
   fullName,
   notifyWarranty,
   notifyMaintenance,
+  notifyEmail,
 }: {
   fullName: string;
   notifyWarranty: boolean;
   notifyMaintenance: boolean;
+  notifyEmail: boolean;
 }) {
   const [state, action, pending] = useActionState<SettingsState, FormData>(saveProfile, {});
   return (
@@ -28,6 +30,10 @@ export function ProfileForm({
         <label className="flex items-start gap-2 text-sm text-ink">
           <input type="checkbox" name="notify_maintenance" defaultChecked={notifyMaintenance} className="mt-0.5 size-4 accent-brand" />
           Maintenance (7 days before, on the day, and when overdue)
+        </label>
+        <label className="flex items-start gap-2 text-sm text-ink">
+          <input type="checkbox" name="notify_email" defaultChecked={notifyEmail} className="mt-0.5 size-4 accent-brand" />
+          Also send these reminders to my email address
         </label>
       </fieldset>
       <SubmitButton pending={pending} pendingText="Saving…" className="sm:w-auto sm:px-6">Save</SubmitButton>

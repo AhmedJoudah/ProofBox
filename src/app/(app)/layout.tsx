@@ -6,6 +6,8 @@ import { AppNav } from "@/components/app-nav";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { unreadCount } from "@/lib/notifications";
 import { logout } from "@/app/(auth)/actions";
+import { getAccount } from "@/lib/account";
+import { PlusBadge } from "@/components/plans/plan-ui";
 
 /**
  * Frame of the logged-in area (dashboard, products, receipts, warranties, maintenance, notifications, settings). Anything that
@@ -24,6 +26,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <Suspense fallback={null}>
+              <PlanLink />
+            </Suspense>
             <Suspense fallback={<BellLink count={0} />}>
               <NotificationBell />
             </Suspense>
@@ -74,6 +79,20 @@ async function RequireUser({ children }: { children: React.ReactNode }) {
 async function UserEmail() {
   const user = await getCurrentUser();
   return <span className="hidden max-w-[200px] truncate text-muted-foreground lg:inline">{user.email}</span>;
+}
+
+/** Subscribers see a small Plus mark; Free users a quiet link to the plans. */
+async function PlanLink() {
+  const account = await getAccount();
+  return (
+    <Link href="/plans" className="hidden sm:inline-flex" aria-label={account.isPlus ? "ProofBox Plus: manage plan" : "Plans"}>
+      {account.isPlus ? (
+        <PlusBadge />
+      ) : (
+        <span className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-brand-deep hover:bg-surface">Upgrade</span>
+      )}
+    </Link>
+  );
 }
 
 async function NotificationBell() {

@@ -24,6 +24,12 @@ export type ClaimContext = {
   warranty: { start: string; end: string; length: string; provider: string; terms: string; status: string } | null;
   /** Signed links to the user's own files, embedded as images in the report. */
   attachments: { label: string; url: string; mime: string }[];
+  /** ProofBox Plus "detailed" report: service history and warranty timing. */
+  detailed?: {
+    warrantyDaysLeft: string;
+    service: { date: string; task: string; notes: string }[];
+    openTasks: { due: string; task: string }[];
+  };
 };
 
 const BRAND: [number, number, number] = [0, 157, 209]; // #009DD1
@@ -204,6 +210,23 @@ export async function buildClaimPdf(
     text("Additional notes", M, 9.5, MUTED);
     y += 5;
     paragraph(claim.additional_notes);
+  }
+
+  if (ctx.detailed) {
+    y += 3;
+    section("Warranty timing");
+    row("Days left on report date", ctx.detailed.warrantyDaysLeft);
+    y += 3;
+    section("Service and maintenance history");
+    if (ctx.detailed.service.length === 0) paragraph("No maintenance or service has been recorded for this product.");
+    for (const s of ctx.detailed.service) row(s.date, s.notes ? `${s.task} — ${s.notes}` : s.task);
+    if (ctx.detailed.openTasks.length) {
+      y += 2;
+      text("Scheduled", M, 9.5, MUTED);
+      y += 5;
+      for (const t of ctx.detailed.openTasks) row(t.due, t.task);
+    }
+    y += 3;
   }
 
   section("Supporting documents");

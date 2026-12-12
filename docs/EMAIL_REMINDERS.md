@@ -17,9 +17,10 @@ the website open and the PC is off.
 
 | Rule | Where |
 |---|---|
-| Warranty: 30, 7 and 1 day before the end date (configurable) | `reminder_settings.warranty_days` |
-| Warranty ended (1–7 days ago) | generator |
-| Maintenance: 7 days before (configurable), on the day, overdue (last 30 days) | `reminder_settings.maintenance_days` |
+| Warranty days before the end date, per plan (since 0004): Free 7; Plus 30, 14, 7, 1 or the user's own days | `reminder_settings.warranty_days` (Free), `plus_warranty_days` (Plus), `profiles.warranty_reminder_days` |
+| Warranty ended (1–7 days ago): Plus | generator |
+| Maintenance: on the day and overdue (last 30 days); Plus also days ahead (default 7) | `reminder_settings.maintenance_days` (Free, empty), `plus_maintenance_days`, `profiles.maintenance_reminder_days` |
+| Plus emails sent first; after a downgrade, Plus-only reminders are skipped | `email_claim_batch()` (see `docs/PLANS.md`) |
 | User switches: warranty, maintenance, email | Settings page (`profiles.notify_*`) |
 | Master switch for all emails | `reminder_settings.email_enabled` |
 | No duplicates | unique reminder per user/type/product/task/date; an email is sent only while `pending`, then `sending` → `sent` |
@@ -37,7 +38,7 @@ Script Properties (not in the code, not in GitHub, not in Vercel).
 To change the reminder days (SQL Editor):
 
 ```sql
-update public.reminder_settings set warranty_days = '{30,7,1}', maintenance_days = '{7}';
+update public.reminder_settings set warranty_days = '{7}', plus_warranty_days = '{30,14,7,1}', plus_maintenance_days = '{7}';
 ```
 
 ## Setup (once, about 15 minutes)

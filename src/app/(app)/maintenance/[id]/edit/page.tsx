@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTask, listProductOptions } from "@/lib/maintenance-queries";
 import { isUUID } from "@/lib/parse";
 import { TaskForm } from "@/components/maintenance/task-form";
+import { getAccount } from "@/lib/account";
 import { PageHeader } from "@/components/page-header";
 import { updateTask } from "../../actions";
 
@@ -19,6 +20,7 @@ export default async function EditTaskPage({ params }: PageProps<"/maintenance/[
       <PageHeader title="Edit task" back={{ href: `/maintenance/${id}`, label: task.task_name }} />
       <div className="max-w-3xl">
         <TaskForm
+            isPlus={(await getAccount()).isPlus}
           action={updateTask.bind(null, id)}
           products={products}
           initial={{

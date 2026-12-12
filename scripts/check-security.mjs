@@ -52,5 +52,30 @@ for (const b of BUCKETS) {
   else fail("run generate_notifications(): a guest could run the scheduler");
 }
 
+// email queue (0003) and plans (0004): only the backend / the database may use these
+const RPCS = [
+  ["email_claim_batch", { p_limit: 1 }],
+  ["email_mark", { p_id: "00000000-0000-0000-0000-000000000000", p_sent: true }],
+  ["change_my_plan", { p_plan: "plus" }],
+  ["admin_set_plan", { p_user: "00000000-0000-0000-0000-000000000000", p_plan: "plus" }],
+  ["admin_list_subscriptions", {}],
+];
+for (const [fn, args] of RPCS) {
+  const { error } = await supabase.rpc(fn, args);
+  if (error && !/could not find/i.test(error.message)) pass(`call ${fn}(): refused`);
+  else if (error) pass(`call ${fn}(): not installed yet`);
+  else fail(`call ${fn}(): a guest could call it`);
+}
+for (const t of ["subscriptions", "subscription_events", "demo_accounts", "app_admins", "household_members", "reminder_settings"]) {
+  const { data, error } = await supabase.from(t).select("*").limit(1);
+  if (error || (data ?? []).length === 0) pass(`read ${t}: blocked or empty`);
+  else fail(`read ${t}: returned rows to a guest`);
+}
+{
+  const { error } = await supabase.from("subscriptions").insert({ user_id: "00000000-0000-0000-0000-000000000000", plan: "plus" });
+  if (error) pass("insert subscriptions: refused");
+  else fail("insert subscriptions: a guest could grant Plus");
+}
+
 console.log(failures ? `\n${failures} problem(s) found.` : "\nAll checks passed.");
 process.exit(failures ? 1 : 0);

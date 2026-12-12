@@ -20,6 +20,8 @@ type Props = {
   receipt?: { id: string; filename: string } | null;
   submitLabel: string;
   cancelHref: string;
+  /** Household members (Plus only); the field is left out when not given. */
+  members?: { value: string; label: string }[];
 };
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
@@ -32,7 +34,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   );
 }
 
-export function ProductForm({ action, initial, userId, imageUrl, receipt, submitLabel, cancelHref }: Props) {
+export function ProductForm({ action, initial, userId, imageUrl, receipt, submitLabel, cancelHref, members }: Props) {
   const [state, formAction, pending] = useActionState<ProductFormState, FormData>(action, {});
   const [photoBusy, setPhotoBusy] = useState(false);
   const [docBusy, setDocBusy] = useState(false);
@@ -52,7 +54,14 @@ export function ProductForm({ action, initial, userId, imageUrl, receipt, submit
 
   return (
     <form action={formAction} className="space-y-5" noValidate>
-      {state.error && <FormAlert kind="error">{state.error}</FormAlert>}
+      {state.error && (
+        <FormAlert kind="error">
+          {state.error}
+          {state.upgrade && (
+            <> <Link href="/plans" className="font-semibold underline">See ProofBox Plus</Link></>
+          )}
+        </FormAlert>
+      )}
 
       {receipt && (
         <div className="flex items-center gap-2 rounded-xl bg-brand-light px-4 py-3 text-sm text-navy">
@@ -71,6 +80,10 @@ export function ProductForm({ action, initial, userId, imageUrl, receipt, submit
         <Field id="brand" label="Brand" maxLength={100} defaultValue={v.brand} />
         <Field id="model" label="Model" maxLength={100} defaultValue={v.model} />
         <SelectField id="category" label="Category" options={CATEGORIES} defaultValue={v.category || "other"} />
+        {members && (
+          <SelectField id="member_id" label="Belongs to" options={[{ value: "", label: "Me / whole household" }, ...members]}
+            defaultValue={v.member_id ?? ""} />
+        )}
         <div className="sm:col-span-2">
           <ImagePicker
             userId={userId}

@@ -6,24 +6,37 @@ import { getCurrentUser } from "@/lib/auth/current-user";
 import { BUCKETS } from "@/lib/catalog";
 import { isUUID } from "@/lib/parse";
 import { parseProduct, readValues, type ProductValues } from "@/lib/products/input";
+import { planErrorMessage } from "@/lib/plans";
 
-export type ProductFormState = { error?: string; values?: ProductValues };
+export type ProductFormState = { error?: string; upgrade?: boolean; values?: ProductValues };
 
 const GENERIC = "Could not save the product. Please try again.";
+
+/** "Belongs to" is sent only by Plus forms; when absent the stored value is left as it is. */
+function memberPatch(form: FormData): { member_id?: string | null } | { error: string } {
+  if (!form.has("member_id")) return {};
+  const v = String(form.get("member_id") ?? "").trim();
+  if (!v) return { member_id: null };
+  return isUUID(v) ? { member_id: v } : { error: "Choose a household member from the list." };
+}
 
 export async function createProduct(_prev: ProductFormState, form: FormData): Promise<ProductFormState> {
   const user = await getCurrentUser();
   const values = readValues(form);
   const parsed = parseProduct(values, user.id);
   if (!parsed.ok) return { error: parsed.error, values };
+  const member = memberPatch(form);
+  if ("error" in member) return { error: member.error, values };
 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("products")
-    .insert({ ...parsed.product, user_id: user.id })
+    .insert({ ...parsed.product, ...member, user_id: user.id })
     .select("id")
     .single();
   if (error || !data) {
+    const plan = planErrorMessage(error);
+    if (plan) return { error: plan, upgrade: true, values };
     console.error("[products] insert", error?.code, error?.message);
     return { error: parsed.product.receipt_id ? "Linked receipt not found." : GENERIC, values };
   }
@@ -63,8 +76,12 @@ export async function updateProduct(
   if (!old) return { error: "Product not found.", values };
   const oldDoc = firstDocPath(old.warranties);
 
-  const { error } = await supabase.from("products").update(parsed.product).eq("id", productId);
+  const member = memberPatch(form);
+  if ("error" in member) return { error: member.error, values };
+  const { error } = await supabase.from("products").update({ ...parsed.product, ...member }).eq("id", productId);
   if (error) {
+    const plan = planErrorMessage(error);
+    if (plan) return { error: plan, upgrade: true, values };
     console.error("[products] update", error.code, error.message);
     return { error: GENERIC, values };
   }

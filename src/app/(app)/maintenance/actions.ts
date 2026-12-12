@@ -6,13 +6,14 @@ import { getCurrentUser } from "@/lib/auth/current-user";
 import { isUUID, parseISODate } from "@/lib/parse";
 import { isRecurrenceUnit, nextDueDate, type RecurrenceUnit } from "@/lib/maintenance";
 import { todayISO } from "@/lib/warranty";
+import { planErrorMessage } from "@/lib/plans";
 
 const TASK_FIELDS = [
   "product_id", "task_name", "description", "due_date", "repeats", "recurrence_value", "recurrence_unit",
   "reminders_enabled",
 ] as const;
 export type TaskValues = Partial<Record<(typeof TASK_FIELDS)[number], string>>;
-export type TaskFormState = { error?: string; values?: TaskValues };
+export type TaskFormState = { error?: string; upgrade?: boolean; values?: TaskValues };
 export type CompleteState = { error?: string };
 
 const GENERIC = "Could not save the task. Please try again.";
@@ -82,6 +83,8 @@ export async function createTask(_prev: TaskFormState, form: FormData): Promise<
     .select("id")
     .single();
   if (error || !data) {
+    const plan = planErrorMessage(error);
+    if (plan) return { error: plan, upgrade: true, values };
     console.error("[maintenance] insert", error?.code, error?.message);
     return { error: error?.code === "42501" ? "Product not found." : GENERIC, values };
   }
@@ -107,6 +110,8 @@ export async function updateTask(taskId: string, _prev: TaskFormState, form: For
     .select("id")
     .maybeSingle();
   if (error || !data) {
+    const plan = planErrorMessage(error);
+    if (plan) return { error: plan, upgrade: true, values };
     console.error("[maintenance] update", error?.code, error?.message);
     return { error: GENERIC, values };
   }

@@ -36,6 +36,12 @@ University Innovation & Entrepreneurship project – MVP.
 - **Email reminders**: the same reminders by email (branded HTML, link to the product
   or task), sent daily from Gmail by Google Apps Script; never twice; each user can
   turn email off. Setup and tests: `docs/EMAIL_REMINDERS.md`.
+- **ProofBox Free / Plus** (freemium, demonstration mode, no payments): Free holds 10
+  products and a 7-day warranty reminder; Plus ($3.99/month, shown only) adds unlimited
+  products, 30/14/7/1-day and custom reminders, repeating maintenance, priority email,
+  detailed claim PDF, Insights, CSV/JSON export and household members. Limits are
+  enforced in the database. Pricing page `/pricing`, plans `/plans`, admin `/admin`.
+  Details and report: `docs/PLANS.md`.
 - **Claim report**: describe the problem, preview, create a PDF (customer, product,
   purchase, warranty, problem, copies of receipt / warranty document / photo).
   Saved privately and downloadable again later.
@@ -82,9 +88,10 @@ proofbox/
 ├─ supabase/migrations/0001_init.sql   full database schema + security rules
 ├─ supabase/migrations/0002_notifications.sql   reminder generator + daily schedule
 ├─ supabase/migrations/0003_email_notifications.sql   email queue, reminder settings
+├─ supabase/migrations/0004_plans.sql   Free / Plus plans, limits, plan-based reminders
 ├─ supabase/tests/               database tests on a local Postgres (python run_all.py)
 ├─ email/apps-script/            Google Apps Script that sends the reminder emails
-├─ docs/                         EMAIL_REMINDERS.md, CUSTOM_DOMAIN.md
+├─ docs/                         EMAIL_REMINDERS.md, CUSTOM_DOMAIN.md, PLANS.md
 ├─ tests/                        unit tests (receipt extraction, maintenance rules)
 ├─ scripts/check-security.mjs    proves a logged-out visitor cannot reach any data
 ├─ test-data/receipts/           sample receipts for OCR testing

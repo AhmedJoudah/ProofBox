@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Box, Plus, Search, Upload } from "lucide-react";
-import { listProducts, type Product } from "@/lib/products/queries";
+import { listMemberOptions, listProducts, type Product } from "@/lib/products/queries";
+import { getAccount } from "@/lib/account";
+import { ProductUsage } from "@/components/plans/plan-ui";
 import { CATEGORIES, categoryLabel } from "@/lib/catalog";
 import { STATUS_LABEL, STATUS_ORDER, type WarrantyStatus } from "@/lib/warranty";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -58,9 +60,12 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
   const status = one(sp.status);
   const sort = SORTS.some((s) => s.value === one(sp.sort)) ? one(sp.sort) : "purchase_desc";
 
-  const all = await listProducts();
-  const rows = applyFilters(all, q, category, status, sort);
-  const filtered = Boolean(q || category || status);
+  const member = one(sp.member);
+  const [all, account] = await Promise.all([listProducts(), getAccount()]);
+  const members = account.isPlus ? await listMemberOptions() : [];
+  const rows = applyFilters(all, q, category, status, sort).filter((p) => !member || p.member_id === member);
+  const filtered = Boolean(q || category || status || member);
+  const memberName = new Map(members.map((m) => [m.value, m.label]));
 
   return (
     <>
@@ -78,6 +83,12 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
           </>
         }
       />
+
+      {account.productLimit !== null && all.length > 0 && (
+        <div className="mb-4">
+          <ProductUsage count={account.productCount} limit={account.productLimit} />
+        </div>
+      )}
 
       {one(sp.notice) === "deleted" && (
         <div className="mb-4">
@@ -122,6 +133,10 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
             <FilterSelect name="status" label="Warranty" value={status}
               options={[{ value: "", label: "Any warranty" }, ...STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))]} />
             <FilterSelect name="sort" label="Sort by" value={sort} options={SORTS} />
+            {members.length > 0 && (
+              <FilterSelect name="member" label="Household member" value={member}
+                options={[{ value: "", label: "Everyone" }, ...members]} />
+            )}
             <div className="flex gap-2">
               <button type="submit" className="h-10 flex-1 rounded-lg bg-navy px-4 text-sm font-semibold text-white hover:bg-brand-deep">
                 Apply
@@ -148,6 +163,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
                       <p className="truncate text-sm text-muted-foreground">
                         {[p.brand, p.model].filter(Boolean).join(" ") || categoryLabel(p.category)}
                         {p.seller_name ? ` · ${p.seller_name}` : ""}
+                        {p.member_id && memberName.has(p.member_id) ? ` · ${memberName.get(p.member_id)}` : ""}
                       </p>
                     </div>
                     <div className="hidden text-right text-sm sm:block">

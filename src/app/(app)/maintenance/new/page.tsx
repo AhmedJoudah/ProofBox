@@ -3,6 +3,7 @@ import Link from "next/link";
 import { listProductOptions } from "@/lib/maintenance-queries";
 import { todayISO } from "@/lib/warranty";
 import { TaskForm } from "@/components/maintenance/task-form";
+import { getAccount } from "@/lib/account";
 import { PageHeader, primaryLink } from "@/components/page-header";
 import { createTask } from "../actions";
 
@@ -25,6 +26,7 @@ export default async function NewTaskPage({ searchParams }: PageProps<"/maintena
       ) : (
         <div className="max-w-3xl">
           <TaskForm
+            isPlus={(await getAccount()).isPlus}
             action={createTask}
             products={products}
             initial={{ product_id: pre, due_date: todayISO(), reminders_enabled: "on", recurrence_value: "1", recurrence_unit: "month" }}

@@ -88,3 +88,5 @@ r = q("update public.reminder_settings set warranty_days='{0}'")
 check("invalid settings rejected", str(r).startswith("ERROR"), r)
 
 print("\nALL PASS" if ok else "\nSOME FAILED")
+
+import sys; sys.exit(0 if ok else 1)

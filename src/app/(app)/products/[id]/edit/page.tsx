@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { createClient } from "@/lib/supabase/server";
-import { getProduct, signedUrl, toFormValues } from "@/lib/products/queries";
+import { getProduct, listMemberOptions, signedUrl, toFormValues } from "@/lib/products/queries";
+import { getAccount } from "@/lib/account";
 import { BUCKETS } from "@/lib/catalog";
 import { isUUID } from "@/lib/parse";
 import { ProductForm } from "@/components/products/product-form";
@@ -40,6 +41,7 @@ export default async function EditProductPage({ params }: PageProps<"/products/[
           userId={user.id}
           imageUrl={imageUrl}
           receipt={receipt}
+          members={(await getAccount()).isPlus ? await listMemberOptions() : undefined}
           submitLabel="Save changes"
           cancelHref={`/products/${id}`}
         />

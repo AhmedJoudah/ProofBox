@@ -9,6 +9,9 @@ import { formatDate, formatMoney } from "@/lib/format";
 import { isUUID } from "@/lib/parse";
 import type { ClaimContext } from "@/lib/claim-pdf";
 import { ClaimBuilder } from "@/components/claims/claim-builder";
+import Link from "next/link";
+import { getAccount } from "@/lib/account";
+import { daysBetween, todayISO } from "@/lib/warranty";
 import { PageHeader } from "@/components/page-header";
 import { FormAlert } from "@/components/auth/form-parts";
 
@@ -77,6 +80,29 @@ export default async function ClaimPage({ params }: PageProps<"/products/[id]/cl
     attachments,
   };
 
+  // ProofBox Plus: detailed report with the product's service history
+  const account = await getAccount();
+  if (account.isPlus) {
+    const [{ data: done }, { data: open }] = await Promise.all([
+      supabase
+        .from("maintenance_completions")
+        .select("completed_at, notes, maintenance_tasks!inner(task_name, product_id)")
+        .eq("maintenance_tasks.product_id", id)
+        .order("completed_at", { ascending: false })
+        .limit(30),
+      supabase.from("maintenance_tasks").select("task_name, due_date").eq("product_id", id).eq("status", "scheduled").order("due_date").limit(10),
+    ]);
+    const left = w?.expiration_date ? daysBetween(todayISO(), w.expiration_date) : null;
+    context.detailed = {
+      warrantyDaysLeft: left === null ? "No end date recorded" : left >= 0 ? `${left} days` : `Ended ${-left} days ago`,
+      service: (done ?? []).map((c) => {
+        const t = (Array.isArray(c.maintenance_tasks) ? c.maintenance_tasks[0] : c.maintenance_tasks) as { task_name: string } | null;
+        return { date: formatDate(c.completed_at as string), task: t?.task_name ?? "Maintenance", notes: (c.notes as string | null) ?? "" };
+      }),
+      openTasks: (open ?? []).map((t) => ({ due: formatDate(t.due_date as string), task: t.task_name as string })),
+    };
+  }
+
   return (
     <>
       <PageHeader
@@ -89,6 +115,12 @@ export default async function ClaimPage({ params }: PageProps<"/products/[id]/cl
           <FormAlert kind="info">
             The warranty for this product has ended ({formatDate(w?.expiration_date)}). You can still create the report.
           </FormAlert>
+        )}
+        {!account.isPlus && (
+          <p className="text-sm text-muted-foreground">
+            Standard report. <Link href="/plans?feature=claims" className="font-medium text-brand-deep hover:underline">ProofBox Plus</Link>{" "}
+            adds the product&apos;s service history and warranty timing.
+          </p>
         )}
         <ClaimBuilder productId={id} userId={user.id} context={context} />
       </div>

@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Box, FileText, LayoutDashboard, ShieldCheck, Wrench } from "lucide-react";
+import { BarChart3, Box, FileText, LayoutDashboard, ShieldCheck, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const items = [
@@ -12,6 +12,7 @@ const items = [
   { href: "/receipts", label: "Receipts", icon: FileText },
   { href: "/warranties", label: "Warranties", icon: ShieldCheck },
   { href: "/maintenance", label: "Maintenance", icon: Wrench },
+  { href: "/insights", label: "Insights", icon: BarChart3 },
 ];
 
 function NavLinks({ path }: { path: string }) {

@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { createClient } from "@/lib/supabase/server";
 import { isUUID } from "@/lib/parse";
-import { listProductsForReceipt } from "@/lib/products/queries";
+import { listMemberOptions, listProductsForReceipt } from "@/lib/products/queries";
+import { getAccount } from "@/lib/account";
+import { UpgradePrompt } from "@/components/plans/plan-ui";
 import type { ProductValues } from "@/lib/products/input";
 import { ProductForm } from "@/components/products/product-form";
 import { PageHeader } from "@/components/page-header";
@@ -12,7 +14,21 @@ export const metadata: Metadata = { title: "Add product" };
 
 export default async function NewProductPage({ searchParams }: PageProps<"/products/new">) {
   const user = await getCurrentUser();
+  const account = await getAccount();
   const sp = await searchParams;
+
+  if (account.atProductLimit) {
+    return (
+      <>
+        <PageHeader title="Add product" back={{ href: "/products", label: "Products" }} />
+        <div className="max-w-3xl">
+          <UpgradePrompt title={`You have reached the Free plan limit of ${account.productLimit} products`} feature="products">
+            Your products stay safe. To add more, upgrade to ProofBox Plus, or delete a product you no longer need.
+          </UpgradePrompt>
+        </div>
+      </>
+    );
+  }
   const receiptParam = typeof sp.receipt === "string" ? sp.receipt : "";
 
   let receipt: { id: string; filename: string } | null = null;
@@ -51,6 +67,7 @@ export default async function NewProductPage({ searchParams }: PageProps<"/produ
           initial={initial}
           userId={user.id}
           receipt={receipt}
+          members={account.isPlus ? await listMemberOptions() : undefined}
           submitLabel="Save product"
           cancelHref={receipt ? `/receipts/${receipt.id}` : "/products"}
         />

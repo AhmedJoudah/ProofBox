@@ -78,7 +78,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
           </span>
           <h2 className="mt-4 text-lg font-semibold">{unread || category ? "Nothing here" : "No notifications yet"}</h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-            You will get a reminder 30, 7 and 1 day before a warranty ends, and before maintenance is due.
+            You will get a reminder before a warranty ends and when maintenance is due (days depend on your plan, see Settings).
             You can turn reminders off in <Link href="/settings" className="font-medium text-brand-deep hover:underline">Settings</Link>.
           </p>
         </div>

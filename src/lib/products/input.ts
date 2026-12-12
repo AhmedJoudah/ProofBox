@@ -8,7 +8,7 @@ export const PRODUCT_FIELDS = [
   "product_name", "brand", "model", "category", "purchase_date", "purchase_price",
   "currency", "seller_name", "invoice_number", "description", "image_path", "receipt_id",
   "warranty_start", "warranty_months", "warranty_expiration", "warranty_provider", "warranty_terms",
-  "warranty_document_path",
+  "warranty_document_path", "member_id",
 ] as const;
 
 export type ProductValues = Partial<Record<(typeof PRODUCT_FIELDS)[number], string>>;

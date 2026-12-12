@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import type { TaskFormState, TaskValues } from "@/app/(app)/maintenance/actions";
 import { RECURRENCE_UNITS } from "@/lib/maintenance";
 import { Field, FormAlert, SelectField, SubmitButton, TextareaField } from "@/components/auth/form-parts";
+import { PlusBadge } from "@/components/plans/plan-ui";
 
 type Props = {
   action: (prev: TaskFormState, form: FormData) => Promise<TaskFormState>;
@@ -12,16 +13,25 @@ type Props = {
   products: { value: string; label: string }[];
   submitLabel: string;
   cancelHref: string;
+  /** Plus: repeating schedules and reminders days ahead. */
+  isPlus: boolean;
 };
 
-export function TaskForm({ action, initial, products, submitLabel, cancelHref }: Props) {
+export function TaskForm({ action, initial, products, submitLabel, cancelHref, isPlus }: Props) {
   const [state, formAction, pending] = useActionState<TaskFormState, FormData>(action, {});
   const v = state.values ?? initial;
   const [repeats, setRepeats] = useState(initial.repeats === "on");
+  // Free accounts keep an existing repeating task but cannot start a new one
+  const repeatLocked = !isPlus && initial.repeats !== "on";
 
   return (
     <form action={formAction} className="space-y-5" noValidate>
-      {state.error && <FormAlert kind="error">{state.error}</FormAlert>}
+      {state.error && (
+        <FormAlert kind="error">
+          {state.error}
+          {state.upgrade && <> <Link href="/plans" className="font-semibold underline">See ProofBox Plus</Link></>}
+        </FormAlert>
+      )}
 
       <section className="grid gap-4 rounded-2xl border border-line bg-white p-5 sm:grid-cols-2 sm:p-6">
         <div className="sm:col-span-2">
@@ -41,15 +51,21 @@ export function TaskForm({ action, initial, products, submitLabel, cancelHref }:
         <div />
 
         <div className="space-y-3 sm:col-span-2">
-          <label className="flex items-center gap-2 text-sm font-medium text-navy">
+          <label className={`flex items-center gap-2 text-sm font-medium ${repeatLocked ? "text-muted-foreground" : "text-navy"}`}>
             <input
               type="checkbox"
               name="repeats"
               checked={repeats}
+              disabled={repeatLocked}
               onChange={(e) => setRepeats(e.target.checked)}
               className="size-4 accent-brand"
             />
             Repeats
+            {repeatLocked && (
+              <Link href="/plans?feature=recurring" className="ml-1">
+                <PlusBadge />
+              </Link>
+            )}
           </label>
           {repeats && (
             <div className="grid max-w-sm grid-cols-[110px_1fr] gap-3">
@@ -60,7 +76,9 @@ export function TaskForm({ action, initial, products, submitLabel, cancelHref }:
             </div>
           )}
           <p className="text-xs text-muted-foreground">
-            When you mark a repeating task as done, the next due date is set automatically.
+            {repeatLocked
+              ? "Repeating schedules (every 3 months, every year…) are part of ProofBox Plus. On Free, save it as a one-time task."
+              : "When you mark a repeating task as done, the next due date is set automatically."}
           </p>
         </div>
 
@@ -76,7 +94,7 @@ export function TaskForm({ action, initial, products, submitLabel, cancelHref }:
             defaultChecked={v.reminders_enabled === "on"}
             className="size-4 accent-brand"
           />
-          Remind me (7 days before, on the day, and when overdue)
+          {isPlus ? "Remind me (days ahead as set in Settings, on the day, and when overdue)" : "Remind me (on the day, and when overdue)"}
         </label>
       </section>
 

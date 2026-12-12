@@ -26,6 +26,7 @@ export type Product = {
   description: string | null;
   image_path: string | null;
   receipt_id: string | null;
+  member_id: string | null;
   created_at: string;
   updated_at: string;
   warranty: Warranty | null;
@@ -34,7 +35,7 @@ export type Product = {
 
 const COLUMNS =
   "id, product_name, brand, model, category, purchase_date, purchase_price, currency, seller_name, " +
-  "invoice_number, description, image_path, receipt_id, created_at, updated_at, " +
+  "invoice_number, description, image_path, receipt_id, member_id, created_at, updated_at, " +
   "warranties(start_date, duration_months, expiration_date, provider, terms, document_path)";
 
 type Row = Omit<Product, "warranty" | "status"> & { warranties: Warranty | Warranty[] | null };
@@ -81,6 +82,13 @@ export async function listProductsForReceipt(receiptId: string): Promise<Product
   return ((data ?? []) as unknown as Row[]).map(toProduct);
 }
 
+/** Household members of the logged-in user, as select options (Plus feature). */
+export async function listMemberOptions(): Promise<{ value: string; label: string }[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("household_members").select("id, name").order("name");
+  return (data ?? []).map((m) => ({ value: m.id as string, label: m.name as string }));
+}
+
 /** Short-lived private link to a stored file (only works for the owner). */
 export async function signedUrl(bucket: string, path: string | null, seconds = 600): Promise<string | null> {
   if (!path) return null;
@@ -104,6 +112,7 @@ export function toFormValues(p: Product): ProductValues {
     description: p.description ?? "",
     image_path: p.image_path ?? "",
     receipt_id: p.receipt_id ?? "",
+    member_id: p.member_id ?? "",
     warranty_start: p.warranty?.start_date ?? "",
     warranty_months: p.warranty?.duration_months ? String(p.warranty.duration_months) : "",
     warranty_expiration: p.warranty?.expiration_date ?? "",

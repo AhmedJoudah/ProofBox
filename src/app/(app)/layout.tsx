@@ -21,11 +21,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-6">
             <Logo href="/dashboard" />
-            <div className="hidden md:block">
+            <div className="hidden xl:block">
               <AppNav />
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <Suspense fallback={null}>
               <PlanLink />
             </Suspense>
@@ -37,23 +37,21 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               className="inline-flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-navy transition-colors hover:bg-surface"
             >
               <Settings className="size-4" />
-              <Suspense fallback={<span className="hidden lg:inline">Settings</span>}>
-                <UserEmail />
-              </Suspense>
+              <span className="sr-only">Settings</span>
             </Link>
             <form action={logout}>
               <button
                 type="submit"
-                className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm font-medium text-navy transition-colors hover:bg-surface"
+                className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg border border-line bg-white px-3 text-sm font-medium text-navy transition-colors hover:bg-surface"
               >
                 <LogOut className="size-4" /> <span className="hidden sm:inline">Log out</span>
               </button>
             </form>
           </div>
         </div>
-        <div className="border-t border-line px-4 py-2 md:hidden">
+        <div className="border-t border-line px-4 py-2 xl:hidden"><div className="mx-auto max-w-6xl sm:px-2">
           <AppNav />
-        </div>
+        </div></div>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
         <Suspense
@@ -76,10 +74,6 @@ async function RequireUser({ children }: { children: React.ReactNode }) {
   return children;
 }
 
-async function UserEmail() {
-  const user = await getCurrentUser();
-  return <span className="hidden max-w-[200px] truncate text-muted-foreground lg:inline">{user.email}</span>;
-}
 
 /** Subscribers see a small Plus mark; Free users a quiet link to the plans. */
 async function PlanLink() {
